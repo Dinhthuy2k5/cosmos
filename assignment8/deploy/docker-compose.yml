@@ -1,0 +1,59 @@
+services:
+  mongodb:
+    image: mongo:8.0-noble
+    restart: unless-stopped
+    volumes:
+      - assignment8_mongo_data:/data/db
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  seed:
+    build:
+      context: ../backend
+    env_file:
+      - .env
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/it4409_rbac
+    command: ["npm", "run", "seed"]
+    restart: "no"
+    networks:
+      - database
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ../backend
+    env_file:
+      - .env
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/it4409_rbac
+      PORT: 3001
+    expose:
+      - "3001"
+    restart: unless-stopped
+    networks:
+      database: {}
+      proxy:
+        aliases:
+          - assignment8-api
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+volumes:
+  assignment8_mongo_data:
+
+networks:
+  database:
+    internal: true
+  proxy:
+    external: true
+    name: iaa_default
