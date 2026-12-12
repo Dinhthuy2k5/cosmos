@@ -34,6 +34,16 @@ app.use(
 );
 app.use(express.json({ limit: '100kb' }));
 
+// Render serves the Assignment 8 UI and API from one origin. The local
+// frontend remains on its own static server and can use CORS_ORIGINS.
+app.use('/assignment8/frontend', express.static(path.join(__dirname, '../frontend')));
+app.get('/', (req, res) => res.redirect('/assignment8/frontend/'));
+app.get('/api/v1/health', (req, res) => {
+  res.status(mongoose.connection.readyState === 1 ? 200 : 503).json({
+    status: mongoose.connection.readyState === 1 ? 'ok' : 'starting',
+  });
+});
+
 // Các route còn lại được bổ sung ở các mốc backend tiếp theo.
 app.use('/api/v1', authRoutes);
 app.use('/api/v1/users', userRoutes);
